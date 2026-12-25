@@ -21,7 +21,7 @@ copy, GOG's Windows installer of Wing Commander, on the player's own machine:
 | `WCLAN.COM` | The multiplayer: finds the other player over IPX, stays in memory, runs `WCLAN.BIN`. |
 | `WCLAN.BIN` | `WC.EXE` with the hooks written in: three bytes each, `CD 61 nn`. |
 | `WC.EXE` | The game as it was, for one player. |
-| `PADMAP.DBP` | The Miyoo's buttons, for DOSBox Pure 0.9.7 or newer: the D-pad is the arrow keys, A fires, B afterburner, X missile, Y target, L / R speed, L2 autopilot, R2 navigation, Start communications, Select Esc. |
+| `PADMAP.DBP` | The Miyoo's buttons, for DOSBox Pure 0.9.7 or newer: the D-pad is the arrow keys, A fires, X missile, Y target, L / R speed, L2 afterburner, R2 navigation, Start autopilot, Select DOSBox Pure's menu and keyboard; B held is a wheel of keys (C and 1 to 4 for communications, W, G, Esc). |
 | `SPEED.BAT` | A speed test that flies by itself, to see whether a machine is fast enough. |
 
 `WC.EXE` is an overlay program: most of its code is read from the file while it runs. The hooks are written into the

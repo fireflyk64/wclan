@@ -14,13 +14,15 @@ const SPEED = ["@ECHO OFF", "IF EXIST SPEED.TXT DEL SPEED.TXT", ...RUNS.flatMap(
 "CLS", "TYPE SPEED.TXT", "ECHO Done: note the four SPEED lines.", "PAUSE", ""].join("\r\n");
 
 // DOSBox Pure's button layout (from 0.9.7 on; 0.21 does not read it): keys and not a joystick, since the game eases a
-// turn in with the arrow keys and a D-pad as a stick is always hard over -- the user.  A version byte, the count, then
-// a button (libretro's numbers) and a key (DOSBox's KBD_KEYS) each.
-const PADMAP = Uint8Array.of(0, 14,
+// turn in with the arrow keys and a D-pad as a stick is always hard over -- the user, as are the afterburner on the
+// left trigger and the autopilot on Start.  A version byte, the count, then a button (libretro's numbers; 20 = an item
+// of the wheel) and a key (DOSBox's KBD_KEYS; 225 = DOSBox Pure's menu and keyboard, 226 = its wheel of keys) each.
+const PADMAP = Uint8Array.of(0, 22,
   4, 84, 5, 85, 6, 83, 7, 86, // the D-pad: the arrow keys
-  8, 53, 0, 50, 9, 52, 1, 15, // A fire (space), B afterburner (Tab), X missile (Enter), Y target (T)
-  10, 64, 11, 65, 12, 21, 13, 35, // L slower, R faster, L2 autopilot (A), R2 navigation (N)
-  2, 49, 3, 32); // Select Esc, Start communications (C)
+  8, 53, 9, 52, 1, 15, 0, 226, // A fire (space), X missile (Enter), Y target (T), B held: the wheel
+  10, 64, 11, 65, 12, 50, 13, 35, // L slower, R faster, L2 afterburner (Tab), R2 navigation (N)
+  3, 21, 2, 225, // Start autopilot (A), Select the menu with the keyboard
+  20, 32, 20, 1, 20, 2, 20, 3, 20, 4, 20, 12, 20, 25, 20, 49); // the wheel: C, 1 2 3 4, W, G, Esc
 
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseName = (path) => path.slice(path.lastIndexOf("/") + 1).toUpperCase();
