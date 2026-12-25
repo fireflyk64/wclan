@@ -32,10 +32,18 @@ place in the file and refuses one that a relocation touches.
 It needs one Miyoo and no network.
 
 1. Put the zip in `Roms/DOS/` on the SD card.
-2. In Onion, Apps > Package Manager > Expert: install **Microsoft - DOS (DOSBox-Pure 0.9.7)**. The DOSBox Pure of the
-   ordinary list is 0.21, which ignores the test's speed settings: all its results come out the same.
-3. In Apps > Expert, open DOSBox Pure and the zip. `SPEED.BAT` is chosen already: press **B** or **Start** (A does nothing).
-4. Leave it alone. It flies four times, and then shows four SPEED lines.
+2. In Onion, Apps > Package Manager > Verified: install **Microsoft - DOS (DOSBox-Pure)**, which is 0.21. Not the 0.9.7 of
+   the Expert tab: on the one Miyoo Mini Plus tried it ran at about one frame a second while loading, and froze.
+3. Open the zip under Games. In the start menu, hold Menu and tap Select for RetroArch's menu, and under Options >
+   Performance set **Emulated Performance** to **386DX, 33 MHz (7800 cps)**. Go back and choose Restart.
+4. Choose `SPEED.BAT` with **B** or **Start** (A does nothing), and leave it alone. It flies four times, and then shows
+   four SPEED lines.
+
+DOSBox Pure 0.21 ignores the speeds the test asks for (the "cycles" of its labels) and keeps the one set in step 3. On a
+PC that keeps up, 7800 gives 19.9 frames a second. Flights 1 and 2 use the normal CPU core, 3 and 4 the dynamic one.
+
+To play at that speed, set Options > System > **CPU Core** to **Dynamic** and Restart: with the normal core the sound
+broke up at 7800 on that Miyoo (4720 was clean), with the dynamic one it did not. **Y** fires, the D-pad steers.
 
 Measured in DOSBox 0.74-3 over the first 300 frames of a mission, the game needs about 3000 cycles for 15 frames a
 second in a quiet one (series 1, mission 0) and 5000 in a busy one (series 4, mission 0); 4000 and 6500 for 20.
