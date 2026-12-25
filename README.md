@@ -53,7 +53,10 @@ second in a quiet one (series 1, mission 0) and 5000 in a busy one (series 4, mi
 
 - `bin/build.sh` assembles `dos/wclan.asm` (NASM) to `web/wclan.com`, which is committed.
 - `bin/build-core.sh DIR` builds DOSBox Pure 1.0-preview8, which has IPX over RetroArch's netplay, for the Miyoo Mini
-  (Cortex-A7, Debian 10's GCC 8.3 and libraries). Not proven on a Miyoo yet.
+  (Cortex-A7, Debian 10's GCC 8.3 and libraries). On a Miyoo Mini Plus it runs
+  the speed test at 18.1, 22.1, 21.0 and 36.0 frames a second, the third (dynamic core, 7000 cycles) with clean sound.
+  Two copies of it under qemu-arm, joined through the libretro packet interface, passed the checks of `tests/duo.sh`,
+  also with 40 ms of delay. Not tried yet: RetroArch's own netplay, and Wi-Fi.
 - `npm test` checks the patcher on made-up programs.
 - `tests/duo.sh SETUP.EXE` flies two stock DOSBoxes over IPXNET and checks that each has the other's position.
 - `bin/build-innoextract.sh DIR` builds the WebAssembly `innoextract` that `web/` carries (Emscripten).
