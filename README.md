@@ -16,6 +16,13 @@ with IPX. It is meant for a pair of Miyoo Mini Plus handhelds, on RetroArch's ne
 - A player killed or ejected: their ship is destroyed in the other's game. A player who is not in the flight (the
   rooms, a scene, another mission): the wingman's AI has the ship, and each game is on its own.
 
+- The game moves its ships by the frame: the machine that is ahead waits for the other, so both fly at one speed.
+- There is no friendly fire between the two players.
+
+Not tried yet: the autopilot (after it the guest should take the wingman's place again), a player's death, a mission
+with no wingman's ship (then nothing is shared), a campaign from the barracks (the tests start a mission directly),
+RetroArch's netplay over Wi-Fi.
+
 Each lands, and ends the mission, for itself; the autopilot is each player's own key. Not shared: a target's damage
 as the guest's display shows it, the comm, the mission's score.
 

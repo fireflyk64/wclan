@@ -530,10 +530,36 @@ packet: cmp word [bx + PKT.magic], 'WC'
 ; A flight's first frames.  The two games begin the mission in the same place: the guest takes the wingman's, and
 ; says so (seat), since a ship shown before that would be inside the host's own.
 seat:   mov byte [idle], 0
-        cmp byte [need_seat], 0
-        je .in
         push es
         mov es, [game_ds]
+        mov si, DS_POSITION             ; moved further than a ship flies in a frame: the autopilot has put the two
+        mov di, last_pos                ; games' players in the same place again
+        mov cx, 3
+.axis:  mov ax, [es:si]
+        mov dx, [es:si + 2]
+        sub ax, [di]
+        sbb dx, [di + 2]
+        mov bx, ax
+        sar bx, 15
+        cmp bx, dx
+        je .near
+        mov byte [need_seat], 1
+.near:  add si, 4
+        add di, 4
+        loop .axis
+        call .place
+        mov si, DS_POSITION
+        mov di, last_pos
+        mov cx, 6
+.keep:  mov ax, [es:si]
+        mov [di], ax
+        add si, 2
+        add di, 2
+        loop .keep
+        pop es
+        ret
+.place: cmp byte [need_seat], 0
+        je .in
         cmp word [es:DS_TYPE + 2 * OTHER], TYPE_SHIP
         jne .wait
         cmp byte [guest], 0
@@ -545,11 +571,55 @@ seat:   mov byte [idle], 0
         mov [es:si], ax
         add si, 2
         loop .swap
+        inc word [reseats]
 .done:  mov byte [need_seat], 0
-        pop es
 .in:    mov word [own_state.seat], 1    ; (each frame: the timer takes it away when the frames stop)
+.wait:  ret
+
+; The game moves its ships by the frame, not by the clock: of two machines the one with more frames a second flies
+; faster.  So the one that is ahead, counted from when the two began to fly together, waits for the other: three
+; frames at most ahead, a fifth of a second at most waited (then the count begins again: the other is held up).
+pace:   cmp byte [puppet], 0
+        jne .on
+        mov byte [paced], 0
         ret
-.wait:  pop es
+.on:    cmp byte [paced], 0
+        je .begin
+        push es
+        push 40h
+        pop es
+        mov bx, [es:6Ch]
+        sti                             ; (the clock must tick; our own tick does nothing while busy)
+.wait:  mov ax, [own_state.frame]
+        sub ax, [pace_mine]
+        mov dx, [peer_state]
+        sub dx, [pace_theirs]
+        sub ax, dx
+        cmp ax, 3
+        jle .go
+        mov ax, [es:6Ch]
+        sub ax, bx
+        cmp ax, 4
+        jae .late
+        push bx
+        push es
+        push cs
+        pop es
+        call receive
+        pop es
+        pop bx
+        jmp .wait
+.late:  cli
+        pop es
+        inc word [pace_late]
+.begin: mov byte [paced], 1
+        mov ax, [own_state.frame]
+        mov [pace_mine], ax
+        mov ax, [peer_state]
+        mov [pace_theirs], ax
+        ret
+.go:    cli
+        pop es
         ret
 
 ; The other player's ship: where they say it is, as they say it is turned, each frame while they fly and are heard.
@@ -1158,10 +1228,10 @@ decide: push es
         cmp di, OTHER
         je .no
         call top
+        cmp bx, OTHER                   ; the other player's bolts as shown here do nothing: theirs tell what they hit,
+        je .no                          ;   and they do not hit us
         cmp byte [guest], 0
         jne .ours
-        cmp bx, OTHER                   ; the host: a bolt of the guest's shown here does nothing
-        je .no
         jmp .run
 .ours:  or di, di
         jz .run
@@ -1600,6 +1670,7 @@ frame:  mov ax, [hook_cs]                ; where the program is: its functions
         rep movsw
 .go:    call receive
         call other
+        call pace
         call npcs
         mov al, T_STATE
         call send
@@ -1695,6 +1766,18 @@ report: cmp byte [solo], 0
         say m_peercheck
         mov si, peer_check
         call position
+        say m_mynow
+        mov si, own_state.pos
+        call position
+        say m_peernow
+        mov si, peer_state + (own_state.pos - own_state)
+        call position
+        say m_reseats
+        mov ax, [reseats]
+        call decimal
+        say m_gaveup
+        mov ax, [pace_late]
+        call decimal
 .newline:
         say m_newline
         ret
@@ -1784,6 +1867,10 @@ m_rkill        db 13, 10, "kills_replayed=$"
 m_kills        db 13, 10, "kills_told=$"
 m_mycheck       db 13, 10, "mine=$"
 m_peercheck     db 13, 10, "theirs=$"
+m_mynow         db 13, 10, "now=$"
+m_peernow       db 13, 10, "their_now=$"
+m_reseats       db 13, 10, "seated=$"
+m_gaveup        db 13, 10, "pace_gave_up=$"
 m_newline       db 13, 10, "$"
 
 solo_lines      dw m_frames, own_state.frame, m_seconds, seconds, m_clock, ticks, 1
@@ -1853,6 +1940,12 @@ ran_fire:       resw 1
 ran_damage:     resw 1
 ran_kill:       resw 1
 driven_n:       resw 1
+pace_mine:      resw 1                  ; our frame and theirs when the two began to fly together
+pace_theirs:    resw 1
+pace_late:      resw 1
+paced:          resb 1
+                resb 1
+reseats:        resw 1                  ; times the guest took the wingman's place
 pend_m:         resw 10                 ; a ship: the mission ship + 1 that delayedDespawn was called for,
 pend_ttl:       resw 10                 ;   frames left to see it go,
 pend_k:         resb 10                 ;   who did it
@@ -1862,6 +1955,7 @@ call_head:      resb 1
 call_tail:      resb 1
 replaying:      resb 1                  ; the game's functions run for what the other said
 in_flight:      resb 1
+last_pos:       resd 3                  ; our ship, a frame ago
 idle:           resb 1                  ; ticks since the last frame
 puppets:        resw 1                  ; frames the other's ship was put in its place
 thinks:         resw 1                  ; calls of its AI sent back
