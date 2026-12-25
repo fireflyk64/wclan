@@ -21,6 +21,7 @@ copy, GOG's Windows installer of Wing Commander, on the player's own machine:
 | `WCLAN.COM` | The multiplayer: finds the other player over IPX, stays in memory, runs `WCLAN.BIN`. |
 | `WCLAN.BIN` | `WC.EXE` with the hooks written in: three bytes each, `CD 61 nn`. |
 | `WC.EXE` | The game as it was, for one player. |
+| `PADMAP.DBP` | The Miyoo's buttons, for DOSBox Pure 0.9.7 or newer: the D-pad is the arrow keys, A fires, B afterburner, X missile, Y target, L / R speed, L2 autopilot, R2 navigation, Start communications, Select Esc. |
 | `SPEED.BAT` | A speed test that flies by itself, to see whether a machine is fast enough. |
 
 `WC.EXE` is an overlay program: most of its code is read from the file while it runs. The hooks are written into the
@@ -51,6 +52,8 @@ second in a quiet one (series 1, mission 0) and 5000 in a busy one (series 4, mi
 ## Building and testing
 
 - `bin/build.sh` assembles `dos/wclan.asm` (NASM) to `web/wclan.com`, which is committed.
+- `bin/build-core.sh DIR` builds DOSBox Pure 1.0-preview8, which has IPX over RetroArch's netplay, for the Miyoo Mini
+  (Cortex-A7, Debian 10's GCC 8.3 and libraries). Not proven on a Miyoo yet.
 - `npm test` checks the patcher on made-up programs.
 - `tests/duo.sh SETUP.EXE` flies two stock DOSBoxes over IPXNET and checks that each has the other's position.
 - `bin/build-innoextract.sh DIR` builds the WebAssembly `innoextract` that `web/` carries (Emscripten).

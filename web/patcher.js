@@ -13,6 +13,15 @@ const SPEED = ["@ECHO OFF", "IF EXIST SPEED.TXT DEL SPEED.TXT", ...RUNS.flatMap(
   `ECHO ${i + 1}. ${core} core, ${cycles} cycles >> SPEED.TXT`, "WCLAN /S /T400 Origin l s4 m0 > NUL"]),
 "CLS", "TYPE SPEED.TXT", "ECHO Done: note the four SPEED lines.", "PAUSE", ""].join("\r\n");
 
+// DOSBox Pure's button layout (from 0.9.7 on; 0.21 does not read it): keys and not a joystick, since the game eases a
+// turn in with the arrow keys and a D-pad as a stick is always hard over -- the user.  A version byte, the count, then
+// a button (libretro's numbers) and a key (DOSBox's KBD_KEYS) each.
+const PADMAP = Uint8Array.of(0, 14,
+  4, 84, 5, 85, 6, 83, 7, 86, // the D-pad: the arrow keys
+  8, 53, 0, 50, 9, 52, 1, 15, // A fire (space), B afterburner (Tab), X missile (Enter), Y target (T)
+  10, 64, 11, 65, 12, 21, 13, 35, // L slower, R faster, L2 autopilot (A), R2 navigation (N)
+  2, 49, 3, 32); // Select Esc, Start communications (C)
+
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseName = (path) => path.slice(path.lastIndexOf("/") + 1).toUpperCase();
 const dirName = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "");
@@ -45,7 +54,7 @@ export async function patchGame(files, launcher) {
     .map((f) => (/^[^/]+\.CFG$/.test(f.path) ? { ...f, data: onAdLib(f.data) } : f));
   if (!out.some((f) => f.path.startsWith("GAMEDAT/"))) throw new Error("WC.EXE is there, but not its GAMEDAT folder.");
   out.push({ path: PATCHED, data: patchProgram(program.data, game.hooks) }, { path: LAUNCHER, data: launcher },
-    { path: "SPEED.BAT", data: new TextEncoder().encode(SPEED) });
+    { path: "SPEED.BAT", data: new TextEncoder().encode(SPEED) }, { path: "PADMAP.DBP", data: PADMAP });
   return { title: game.title, files: out };
 }
 
