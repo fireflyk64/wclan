@@ -11,6 +11,8 @@ export const GAMES = [
       { id: 3, at: "ovr143:0A99", was: "558bec", what: "do_damage(src, dst, quantity, vec*)" },
       { id: 4, at: "ovr163:13CF", was: "558bec", what: "the fighters' AI (ship), once a frame" },
       { id: 5, at: "seg001:2049", was: "558bec", what: "the flight loop's entry" },
+      { id: 6, at: "ovr163:160E", was: "558bec", what: "the capital ships' AI (ship)" },
+      { id: 7, at: "ovr143:1F15", was: "558bec", what: "delayedDespawn(by, ship)" },
     ],
   },
 ];

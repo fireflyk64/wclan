@@ -3,10 +3,21 @@
 Two-player Wing Commander (1990, DOS) over IPX: the multiplayer goes into the DOS game itself, so it needs only a DOSBox
 with IPX. It is meant for a pair of Miyoo Mini Plus handhelds, on RetroArch's netplay, and is not tied to them.
 
-**Work in progress.** The two games find each other and fly the same mission, the guest in the wingman's place: each
-shows the other player's ship where the wingman's was, flown by the positions and headings that come over the network,
-its own AI held. Everything else is still each game's own: the enemies, the shots, the damage, the mission's end. So
-there is no co-op to play yet.
+**Co-op, first playable cut; not yet tried by two people.** The two games find each other and fly the same mission:
+
+- The guest starts in the wingman's place. Each game shows the other player's ship where the wingman's was, flown by
+  what comes over the network, its AI held.
+- The host's game flies the mission's other ships. The guest's has the same ships, from the same mission: it is told
+  where each is every frame, and runs no AI for them.
+- Shots are told both ways and fired again by the game's own function, so each sees the other's bolts and missiles,
+  and the enemy's.
+- What hits a player's ship is decided by that player's game. What the guest hits of the host's ships is told to the
+  host and happens there; a ship destroyed on the host is destroyed on the guest, with the kill to who made it.
+- A player killed or ejected: their ship is destroyed in the other's game. A player who is not in the flight (the
+  rooms, a scene, another mission): the wingman's AI has the ship, and each game is on its own.
+
+Each lands, and ends the mission, for itself; the autopilot is each player's own key. Not shared: a target's damage
+as the guest's display shows it, the comm, the mission's score.
 
 No part of the game is in this repository. A patcher in JavaScript makes the two-player build from the player's own
 copy, GOG's Windows installer of Wing Commander, on the player's own machine:
@@ -60,7 +71,10 @@ second in a quiet one (series 1, mission 0) and 5000 in a busy one (series 4, mi
   Two copies of it under qemu-arm, joined through the libretro packet interface, passed the checks of `tests/duo.sh`,
   also with 40 ms of delay. Not tried yet: RetroArch's own netplay, and Wi-Fi.
 - `npm test` checks the patcher on made-up programs.
-- `tests/duo.sh SETUP.EXE` flies two stock DOSBoxes over IPXNET and checks that each has the other's position.
+- `tests/duo.sh SETUP.EXE` flies two stock DOSBoxes over IPXNET: seats, the other's ship in place, the host's ships
+  placed on the guest, nothing lost. Nobody presses a key in it, so no shot is fired: the fights were tried with two
+  DOSBox Pure cores joined by a small libretro frontend that presses buttons (`WCLAN /K200`: the guest's hits
+  destroyed four fighters on the host, and the four were destroyed on the guest). That frontend is not in here yet.
 - `bin/build-innoextract.sh DIR` builds the WebAssembly `innoextract` that `web/` carries (Emscripten).
 
 ## License

@@ -41,6 +41,8 @@ checks = {
     "both in their seats": a.get("seat") == b.get("seat") == "1",
     "the other's ship put in place most frames": all(int(r.get("puppet_frames", 0)) > 300 for r in reports),
     "its AI held": all(int(r.get("thinks_held", 0)) > 300 for r in reports),
+    "the host's ships placed on the guest": any(int(r.get("ships_placed", 0)) > 300 for r in reports if r["role"] == "guest"),
+    "no event dropped": all(r.get("events_dropped") == "0" for r in reports),
 }
 for what, ok in checks.items(): print("ok  " if ok else "FAIL", what)
 sys.exit(not all(checks.values()))
