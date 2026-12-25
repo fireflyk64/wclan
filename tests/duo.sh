@@ -3,8 +3,9 @@
 #
 #   tests/duo.sh SETUP.EXE|GAME_FOLDER [OUT]
 #
-# They start different missions, so that a position that came across is not one the machine had itself.  Each leaves
-# its flight after 400 frames and prints what it counted (dos/wclan.asm); this checks the two reports.
+# The same mission: the guest takes the wingman's place, so the two positions differ, and each game has the other
+# player's ship where its wingman was, the wingman's AI held.  Each leaves its flight after 400 frames and prints what
+# it counted (dos/wclan.asm); this checks the two reports.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 FROM=$1; OUT=${2:-$(mktemp -d)}; PORT=${PORT:-21313}; DOSBOX=${DOSBOX:-dosbox}
@@ -19,7 +20,7 @@ run() {    # NAME NET-COMMAND MISSION
 }
 run a "ipxnet startserver $PORT" 0 & A=$!
 sleep 2
-run b "ipxnet connect 127.0.0.1 $PORT" 1 & B=$!
+run b "ipxnet connect 127.0.0.1 $PORT" 0 & B=$!
 wait $A || echo "a: DOSBox ended with $?"
 wait $B || echo "b: DOSBox ended with $?"
 exec python3 - "$OUT" <<'P'
@@ -37,6 +38,9 @@ checks = {
     "the positions differ": a.get("mine") != b.get("mine"),
     "each has the other's position": a.get("theirs") == b.get("mine") and b.get("theirs") == a.get("mine"),
     "nothing lost": all(r.get(k) == "0" for r in reports for k in ("lost", "late", "unsent")),
+    "both in their seats": a.get("seat") == b.get("seat") == "1",
+    "the other's ship put in place most frames": all(int(r.get("puppet_frames", 0)) > 300 for r in reports),
+    "its AI held": all(int(r.get("thinks_held", 0)) > 300 for r in reports),
 }
 for what, ok in checks.items(): print("ok  " if ok else "FAIL", what)
 sys.exit(not all(checks.values()))

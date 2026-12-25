@@ -9,6 +9,8 @@ export const GAMES = [
       { id: 1, at: "seg001:20E7", was: "3dffff", what: "the flight loop, once a frame after the keys (cmp ax,-1)" },
       { id: 2, at: "ovr143:2978", was: "558bec", what: "fireGunFromShip(ship, gun)" },
       { id: 3, at: "ovr143:0A99", was: "558bec", what: "do_damage(src, dst, quantity, vec*)" },
+      { id: 4, at: "ovr163:13CF", was: "558bec", what: "the fighters' AI (ship), once a frame" },
+      { id: 5, at: "seg001:2049", was: "558bec", what: "the flight loop's entry" },
     ],
   },
 ];

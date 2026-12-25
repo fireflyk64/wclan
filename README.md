@@ -3,8 +3,10 @@
 Two-player Wing Commander (1990, DOS) over IPX: the multiplayer goes into the DOS game itself, so it needs only a DOSBox
 with IPX. It is meant for a pair of Miyoo Mini Plus handhelds, on RetroArch's netplay, and is not tied to them.
 
-**Work in progress.** The two games find each other, fly, and exchange their positions every frame. The other player's
-ship is not drawn or simulated yet: there is no co-op to play so far.
+**Work in progress.** The two games find each other and fly the same mission, the guest in the wingman's place: each
+shows the other player's ship where the wingman's was, flown by the positions and headings that come over the network,
+its own AI held. Everything else is still each game's own: the enemies, the shots, the damage, the mission's end. So
+there is no co-op to play yet.
 
 No part of the game is in this repository. A patcher in JavaScript makes the two-player build from the player's own
 copy, GOG's Windows installer of Wing Commander, on the player's own machine:

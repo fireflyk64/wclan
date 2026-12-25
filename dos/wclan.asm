@@ -15,7 +15,7 @@
         cpu 286
         org 100h
 
-VERSION         equ 1
+VERSION         equ 2
 SOCKET          equ 5743h               ; "WC", in network order as stored below
 HOOK_INT        equ 61h
 
@@ -23,10 +23,20 @@ HOOK_INT        equ 61h
 HOOK_FRAME      equ 1                   ; seg001:20E7, once a frame after the keys: cmp ax,-1 (-1: leave the game)
 HOOK_FIRE       equ 2                   ; ovr143:2978, fireGunFromShip: push bp / mov bp,sp
 HOOK_DAMAGE     equ 3                   ; ovr143:0A99, do_damage: push bp / mov bp,sp
+HOOK_THINK      equ 4                   ; ovr163:13CF, the fighters' AI(ship), once a frame: not for the other player's
+HOOK_FLIGHT     equ 5                   ; seg001:2049, the flight loop's entry: a flight begins
 
 ; WC.EXE's data segment.
 DS_STATUS       equ 00AEh               ; 0 = flying
 DS_POSITION     equ 0A9C2h              ; three longs a ship; ship 0 is the player's own
+DS_RIGHT        equ 0AEB6h              ; a ship's heading, three vectors of three longs
+DS_UP           equ 0B1B6h
+DS_FRONT        equ 0B4B6h
+DS_VELOCITY     equ 0CAE2h
+DS_TYPE         equ 0BD1Ah              ; a word a ship: what is in the slot
+TYPE_SHIP       equ 0Ch
+OTHER           equ 1                   ; the other player's ship: the wingman's, the first the mission makes
+QUIET_TICKS     equ 36                  ; two seconds unheard: the wingman's ship is the game's again
 
 CHECK_FRAME     equ 200                 ; the frame whose position both machines report
 RX_COUNT        equ 8
@@ -68,6 +78,11 @@ struc PKT                               ; IPX's header, then ours
 .shots:         resw 1
 .hits:          resw 1
 .pos:           resd 3
+.right:         resd 3
+.up:            resd 3
+.front:         resd 3
+.vel:           resd 3
+.seat:          resw 1                  ; 1: in its place for this flight (the guest starts in the wingman's)
 endstruc
 
 SLOT            equ ECB_size + PKT_size
@@ -129,6 +144,7 @@ start:  cld
         call compare_nodes              ; the lower address is the host's
         mov dx, m_host
         jb .role
+        mov byte [guest], 1
         mov dx, m_guest
 .role:  mov ah, 9
         int 21h
@@ -473,6 +489,63 @@ packet: cmp word [bx + PKT.magic], 'WC'
         dec word [rx_lost]
         ret
 
+; A flight's first frames.  The two games begin the mission in the same place: the guest takes the wingman's, and
+; says so (seat), since a ship shown before that would be inside the host's own.
+seat:   cmp byte [need_seat], 0
+        je .out
+        push es
+        mov es, [game_ds]
+        cmp word [es:DS_TYPE + 2 * OTHER], TYPE_SHIP
+        jne .wait
+        cmp byte [guest], 0
+        je .done
+        mov si, DS_POSITION
+        mov cx, 6
+.swap:  mov ax, [es:si]
+        xchg ax, [es:si + 12 * OTHER]
+        mov [es:si], ax
+        add si, 2
+        loop .swap
+.done:  mov byte [need_seat], 0
+        mov word [own_state.seat], 1
+.wait:  pop es
+.out:   ret
+
+; The other player's ship: where they say it is, as they say it is turned, each frame while they fly and are heard.
+other:  mov byte [puppet], 0
+        cmp byte [linked], 0
+        je .out
+        cmp byte [peer_left], 0
+        jne .out
+        cmp word [quiet], QUIET_TICKS
+        ja .out
+        cmp word [peer_state + (own_state.seat - own_state)], 1
+        jne .out
+        cmp word [peer_state + (own_state.status - own_state)], 0
+        jne .out
+        cmp word [own_state.seat], 1
+        jne .out
+        push es
+        mov es, [game_ds]
+        cmp word [es:DS_TYPE + 2 * OTHER], TYPE_SHIP
+        jne .gone
+        mov byte [puppet], 1
+        inc word [puppets]
+        mov si, peer_state + (own_state.pos - own_state)
+        mov bx, vectors
+.set:   mov di, [bx]
+        add di, 12 * OTHER
+        mov cx, 6
+        rep movsw
+        add bx, 2
+        cmp bx, vectors_end
+        jb .set
+.gone:  pop es
+.out:   ret
+
+vectors         dw DS_POSITION, DS_RIGHT, DS_UP, DS_FRONT, DS_VELOCITY
+vectors_end:
+
 ; --- resident -----------------------------------------------------------------------------------------------------
 
 install:
@@ -567,10 +640,31 @@ on_hook:
         inc word [bp + 2]
         cmp al, HOOK_FRAME
         je .frame
+        cmp al, HOOK_THINK
+        je .think
+        cmp al, HOOK_FLIGHT
+        je .flight
         cmp al, HOOK_FIRE
         jne .damage
         inc word [cs:own_state.shots]
         jmp short .entry
+.flight:
+        mov byte [cs:need_seat], 1
+        mov word [cs:own_state.seat], 0
+        jmp short .entry
+.think: cmp byte [cs:puppet], 0         ; the other player flies that ship: back to the caller, nothing thought
+        je .entry
+        cmp word [bp + 12], OTHER
+        jne .entry
+        inc word [cs:thinks]
+        pop ax
+        pop si
+        pop ds
+        pop bp
+        add sp, 4
+        popf
+        xor ax, ax
+        retf
 .damage:
         inc word [cs:own_state.hits]
 .entry: pop ax                          ; a function's entry: its push bp / mov bp,sp, done here
@@ -625,14 +719,19 @@ frame:  push es
         add ax, 3600
 .hour:  mov [seconds], ax
 .online:
+        call seat
         push ds
         mov ds, [game_ds]
         mov ax, [DS_STATUS]
         mov [es:own_state.status], ax
-        mov si, DS_POSITION
         mov di, own_state.pos
+        mov bx, vectors
+.own:   mov si, [cs:bx]
         mov cx, 6
         rep movsw
+        add bx, 2
+        cmp bx, vectors_end
+        jb .own
         pop ds
         cmp word [own_state.frame], CHECK_FRAME
         jne .go
@@ -641,6 +740,7 @@ frame:  push es
         mov cx, 6
         rep movsw
 .go:    call receive
+        call other
         mov al, T_STATE
         call send
         cmp byte [testing], 0
@@ -810,6 +910,9 @@ m_received      db 13, 10, "received=$"
 m_lost          db 13, 10, "lost=$"
 m_late          db 13, 10, "late=$"
 m_full          db 13, 10, "unsent=$"
+m_puppets       db 13, 10, "puppet_frames=$"
+m_thinks        db 13, 10, "thinks_held=$"
+m_seat          db 13, 10, "seat=$"
 m_mycheck       db 13, 10, "mine=$"
 m_peercheck     db 13, 10, "theirs=$"
 m_newline       db 13, 10, "$"
@@ -817,7 +920,8 @@ m_newline       db 13, 10, "$"
 solo_lines      dw m_frames, own_state.frame, m_seconds, seconds, m_clock, ticks, 1
 report_lines    dw m_frames, own_state.frame, m_ticks, ticks, m_shots, own_state.shots, m_hits, own_state.hits
                 dw m_pframes, peer_state, m_sent, tx_count_n, m_received, rx_count_n
-                dw m_lost, rx_lost, m_late, rx_late, m_full, tx_full, 0
+                dw m_lost, rx_lost, m_late, rx_late, m_full, tx_full, m_puppets, puppets, m_thinks, thinks
+                dw m_seat, own_state.seat, 0
 
 ; Not in the file: zeroed at the start.
         absolute $
@@ -842,6 +946,11 @@ own_state:                              ; PKT.frame and on
 .shots:         resw 1
 .hits:          resw 1
 .pos:           resd 3
+.right:         resd 3
+.up:            resd 3
+.front:         resd 3
+.vel:           resd 3
+.seat:          resw 1
 STATE_WORDS     equ ($ - own_state) / 2
 peer_state:     resw STATE_WORDS
 rx_next:        resw 1                  ; the slot to be filled next
@@ -858,6 +967,11 @@ rx_lost:        resw 1
 rx_late:        resw 1
 tx_full:        resw 1
 quiet:          resw 1                  ; ticks since the other was heard
+puppets:        resw 1                  ; frames the other's ship was put in its place
+thinks:         resw 1                  ; calls of its AI sent back
+guest:          resb 1
+need_seat:      resb 1
+puppet:         resb 1                  ; the other player flies ship OTHER now
 have_peer:      resb 1
 linked:         resb 1
 peer_left:      resb 1
