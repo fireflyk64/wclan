@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wing Commander over IPX</title>
+<style>
+  body { margin: 0; background: #14171c; color: #d8dce2; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 38rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.4rem; }
+  a { color: #8fc1ff; }
+  #drop { display: block; border: 1px solid #4a5260; background: #1c2027; padding: 1.5rem; cursor: pointer; }
+  #drop.over, #drop:focus-within { border-color: #e0a030; }
+  #drop input { display: block; margin-top: .75rem; color: inherit; font: inherit; max-width: 100%; }
+  #status { min-height: 1.5em; }
+  .bad { color: #ff9a8a; }
+  #save { display: inline-block; background: #e0a030; color: #14171c; padding: .6rem 1.2rem; text-decoration: none; font-weight: 600; }
+  #save[hidden] { display: none; }
+</style>
+<main>
+  <h1>Wing Commander over IPX</h1>
+  <p>Makes a two-player IPX build of the DOS game from your own copy. You need the Windows installer of Wing Commander
+    from GOG, either the 35th Anniversary Edition or the Legacy Edition. The file stays on your computer.</p>
+  <p><strong>Work in progress:</strong> the two games find each other and exchange their positions, but you do not see
+    the other player's ship yet.</p>
+  <label id="drop">Choose or drop setup_wing_commander_....exe
+    <input id="setup" type="file" accept=".exe"></label>
+  <p id="status" role="status"></p>
+  <a id="save" download="wing-commander-ipx.zip" hidden>Save the patched game</a>
+</main>
+<script type="module" src="app.js"></script>
+</html>

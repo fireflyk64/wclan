@@ -1,0 +1,11 @@
+# Never game files: they come from the player's own installer.
+*.exe
+*.EXE
+*.bin
+*.BIN
+*.VGA
+*.WLD
+*.zip
+GAMEDAT/
+/out/
+node_modules/

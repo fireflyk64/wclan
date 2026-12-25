@@ -1,0 +1,1 @@
+{ "name": "wclan", "private": true, "type": "module", "license": "BSD-2-Clause", "scripts": { "test": "node --test tests/*.test.mjs" } }
